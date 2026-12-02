@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react'
 import type { Account, Goal, Holding, Rule, Tx } from '../core/types'
 
-export type Route = 'overview' | 'ledger' | 'assets' | 'goals' | 'settings'
-export const ROUTES: Route[] = ['overview', 'ledger', 'assets', 'goals', 'settings']
+export type Route = 'overview' | 'ledger' | 'assets' | 'goals' | 'home' | 'settings'
+export const ROUTES: Route[] = ['overview', 'ledger', 'assets', 'goals', 'home', 'settings']
 
 export type Editing =
   | { kind: 'add'; mode?: 'ai' | 'manual' }

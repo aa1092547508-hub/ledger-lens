@@ -48,13 +48,25 @@ export default function WebApp() {
       async members(book) { return (await api<{ members: Member[] }>(`/api/books/${book}/members`)).members },
       async invite(book, email) { await api(`/api/books/${book}/members`, { body: { email } }); await load() },
       async removeMember(book, userId) { await api(`/api/books/${book}/members`, { method: 'DELETE', body: { userId } }); await load() },
+      home: {
+        areas: months => api(`/api/ppr/areas?months=${months}`),
+        sales: async (area, months) => (await api<{ sales: import('../data/BookProvider').SoldSale[] }>(`/api/ppr/sales?area=${encodeURIComponent(area)}&months=${months}`)).sales,
+        geocode: q => api('/api/geocode', { body: { q } }),
+        sync: () => api('/api/ppr/sync', { method: 'POST' }),
+        async upload(file) {
+          const r = await fetch('/api/ppr/upload', { method: 'POST', body: await file.arrayBuffer(), credentials: 'same-origin' })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) throw new ApiError(d.code || 'unavailable', d.message || '上传失败', r.status)
+          return d
+        },
+      },
       async importJson(book, raw) {
         const st = storageFor(book)
         if (!st) throw new Error('找不到账本')
         const d = raw as Record<string, unknown>
         const ops: [string, object][] = []
         for (const [m, tx] of Object.entries((d.months as Record<string, unknown[]>) || {})) if (Array.isArray(tx) && tx.length) ops.push([`months/${m}`, { month: m, tx }])
-        const cols: [string, string][] = [['accounts', 'accounts'], ['snaps', 'snapshots'], ['goals', 'goals'], ['holdings', 'holdings'], ['reports', 'reports'], ['rules', 'rules'], ['merchants', 'merchants']]
+        const cols: [string, string][] = [['accounts', 'accounts'], ['snaps', 'snapshots'], ['goals', 'goals'], ['holdings', 'holdings'], ['reports', 'reports'], ['rules', 'rules'], ['merchants', 'merchants'], ['listings', 'listings'], ['developments', 'developments']]
         for (const [key, col] of cols) for (const item of (d[key] as { id?: string }[]) || []) {
           if (!item?.id) continue
           const { id, ...rest } = item

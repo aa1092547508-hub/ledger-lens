@@ -37,6 +37,24 @@ const SCHEMA = [
      updated_at timestamptz not null default now(),
      primary key (book_id, path))`,
   `create index if not exists members_user on members(user_id)`,
+  `create table if not exists ppr (
+     id text primary key,
+     sale_date date not null,
+     address text not null,
+     county text not null,
+     eircode text not null default '',
+     area text not null,
+     price integer not null,
+     new_build boolean not null,
+     not_full boolean not null)`,
+  `create index if not exists ppr_area on ppr(area, sale_date)`,
+  `create index if not exists ppr_date on ppr(sale_date)`,
+  `create table if not exists geocache (
+     q text primary key,
+     lat double precision,
+     lng double precision,
+     at timestamptz not null default now())`,
+  `create table if not exists meta (key text primary key, value text not null, at timestamptz not null default now())`,
 ]
 
 let init: Promise<void> | null = null

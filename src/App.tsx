@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Home, ListOrdered, Plus, Settings as Cog, Target, Users, Wallet } from 'lucide-react'
+import { Building2, Home, ListOrdered, Plus, Settings as Cog, Target, Users, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { isoMonth } from './core/format'
 import { useBook } from './data/BookProvider'
@@ -7,6 +7,7 @@ import AddSheet from './features/AddSheet'
 import { EditSheets } from './features/Forms'
 import Assets from './screens/Assets'
 import Goals from './screens/Goals'
+import HomeBuying from './screens/Home'
 import Ledger from './screens/Ledger'
 import Overview from './screens/Overview'
 import Settings from './screens/Settings'
@@ -18,9 +19,10 @@ const TABS: { id: Route; label: string; Icon: typeof Home }[] = [
   { id: 'ledger', label: '账单', Icon: ListOrdered },
   { id: 'assets', label: '资产', Icon: Wallet },
   { id: 'goals', label: '目标', Icon: Target },
+  { id: 'home', label: '买房', Icon: Building2 },
   { id: 'settings', label: '设置', Icon: Cog },
 ]
-const PAGES: Record<Route, () => React.JSX.Element> = { overview: Overview, ledger: Ledger, assets: Assets, goals: Goals, settings: Settings }
+const PAGES: Record<Route, () => React.JSX.Element> = { overview: Overview, ledger: Ledger, assets: Assets, goals: Goals, home: HomeBuying, settings: Settings }
 
 const readRoute = (): Route => { const h = location.hash.slice(1) as Route; return ROUTES.includes(h) ? h : 'overview' }
 
@@ -98,7 +100,7 @@ export default function App() {
 
       {/* mobile tab bar + add button */}
       <nav aria-label="页面" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {TABS.map(({ id, label, Icon }) => (
             <a key={id} href={'#' + id} aria-current={route === id ? 'page' : undefined}
               className={cx('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition', route === id ? 'text-ink' : 'text-ink-2')}>

@@ -69,6 +69,18 @@ client code is identical in both builds; `HttpStorage` refreshes on focus and ev
 | `ANTHROPIC_API_KEY` | for AI | receipt / screenshot / text extraction |
 | `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_QUICK` | no | override models |
 
+## Home buying (v0.4)
+
+Book documents: `listings/<id>` (address, area, price, priceHistory, beds, sqm, ber, type, status, lat/lng, viewings[]) and
+`developments/<id>` (name, developer, area, priceFrom/To, launch, status, htb, lat/lng).
+
+Server tables (shared, public data): `ppr` (Residential Property Price Register rows; new homes stored VAT-inclusive),
+`geocache` (Nominatim results), `meta` (last sync). Routes: `/api/ppr/sync` (weekly cron, Monday 05:17 UTC),
+`/api/ppr/upload`, `/api/ppr/areas`, `/api/ppr/sales`, `/api/geocode`. Optional env `CRON_SECRET` locks the cron route.
+
+Listings are never scraped from property portals: Daft's API is offered to commercial partners, and portal terms
+generally prohibit automated extraction. New listings arrive through the portals' own saved-search email alerts.
+
 ## Original porting notes
 
 Everything in `core/` and `ui/` is framework-agnostic. To self-host:

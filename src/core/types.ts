@@ -92,6 +92,58 @@ export interface MerchantRule {
   cat: string
 }
 
+export type ListingStatus = 'watching' | 'booked' | 'viewed' | 'offer' | 'dropped'
+
+/** A viewing (看房) with a personal scorecard, 1–5 per criterion. */
+export interface Viewing {
+  id: string
+  date: string // YYYY-MM-DD
+  scores: Record<string, number>
+  pros?: string
+  cons?: string
+  verdict?: string
+}
+
+/** A property the user is watching. */
+export interface Listing {
+  id: string
+  address: string
+  area?: string
+  price: number
+  priceHistory?: { date: string; price: number }[]
+  beds?: number
+  baths?: number
+  type?: string // semi-d, terraced, detached, apartment, duplex
+  ber?: string
+  sqm?: number
+  url?: string
+  newBuild?: boolean
+  status: ListingStatus
+  lat?: number
+  lng?: number
+  note?: string
+  viewings?: Viewing[]
+  added?: string
+}
+
+/** A new-homes development being tracked. */
+export interface Development {
+  id: string
+  name: string
+  developer?: string
+  area?: string
+  priceFrom?: number
+  priceTo?: number
+  homeTypes?: string
+  launch?: string // YYYY-MM, expected or actual
+  status: 'rumoured' | 'planning' | 'launching' | 'selling' | 'soldout'
+  htb?: boolean // Help to Buy eligible (verify)
+  url?: string
+  lat?: number
+  lng?: number
+  note?: string
+}
+
 export interface BookData {
   months: Record<string, Tx[]>
   accounts: Account[]
@@ -102,9 +154,11 @@ export interface BookData {
   reports: Report[]
   rules: Rule[]
   merchants: MerchantRule[]
+  listings: Listing[]
+  developments: Development[]
 }
 
 export const emptyBook = (): BookData => ({
   months: {}, accounts: [], snaps: [], goals: [], holdings: [],
-  budget: { cats: {} }, reports: [], rules: [], merchants: [],
+  budget: { cats: {} }, reports: [], rules: [], merchants: [], listings: [], developments: [],
 })

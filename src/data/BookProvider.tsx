@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { netWorth } from '../core/calc'
 import { isoDate, isoMonth, num } from '../core/format'
 import { byMonth, duePostings } from '../core/importing'
-import { emptyBook, type Account, type BookData, type Budget, type Goal, type Holding, type MerchantRule, type Report, type Rule, type Snapshot, type Tx } from '../core/types'
+import { emptyBook, type Account, type BookData, type Budget, type Development, type Goal, type Holding, type Listing, type MerchantRule, type Report, type Rule, type Snapshot, type Tx } from '../core/types'
 import { demoSeed } from './demo'
 import { capability, hasRuntime, type ClaudeDb, type ClaudeUser, type Dictation, type Sample } from './runtime'
 import { ClaudeStorage, MemoryStorage, type Row, type Storage } from './storage'
@@ -28,6 +28,17 @@ export interface Backend {
   invite(book: string, email: string): Promise<void>
   removeMember(book: string, userId: string): Promise<void>
   importJson(book: string, data: unknown): Promise<number>
+  home: HomeApi
+}
+
+export interface AreaStat { area: string; county: string; n: number; median: number; new_n: number; new_median: number | null; lat: number; lng: number }
+export interface SoldSale { date: string; address: string; price: number; new_build: boolean; eircode: string }
+export interface HomeApi {
+  areas(months: number): Promise<{ areas: AreaStat[]; total: number; latest: string | null; sync: { value: string; at: string } | null }>
+  sales(area: string, months: number): Promise<SoldSale[]>
+  geocode(q: string): Promise<{ lat: number; lng: number }>
+  sync(): Promise<{ added?: number; geocoded?: number; report?: string[]; skipped?: boolean }>
+  upload(file: File): Promise<{ rows: number; added: number; geocoded: number }>
 }
 
 const CLAUDE_BOOKS: BookInfo[] = [{ id: 'mine', name: '我的账本', shared: false }, { id: 'shared', name: '共享账本', shared: true }]
@@ -71,6 +82,10 @@ interface Ctx {
   deleteRule(id: string): Promise<void>
   saveMerchant(m: MerchantRule): Promise<void>
   deleteMerchant(id: string): Promise<void>
+  saveListing(l: Listing): Promise<void>
+  deleteListing(id: string): Promise<void>
+  saveDevelopment(d: Development): Promise<void>
+  deleteDevelopment(id: string): Promise<void>
 }
 
 const BookCtx = createContext<Ctx | null>(null)
@@ -80,7 +95,7 @@ export const useBook = () => {
   return c
 }
 
-const COLS = ['months', 'accounts', 'snapshots', 'goals', 'holdings', 'reports', 'rules', 'merchants'] as const
+const COLS = ['months', 'accounts', 'snapshots', 'goals', 'holdings', 'reports', 'rules', 'merchants', 'listings', 'developments'] as const
 type Col = (typeof COLS)[number]
 
 function readBookPref(): BookId {
@@ -176,6 +191,8 @@ export function BookProvider({ children, backend = null }: { children: ReactNode
         case 'reports': return { ...d, reports: rows as unknown as Report[] }
         case 'rules': return { ...d, rules: rows as unknown as Rule[] }
         case 'merchants': return { ...d, merchants: rows as unknown as MerchantRule[] }
+        case 'listings': return { ...d, listings: rows as unknown as Listing[] }
+        case 'developments': return { ...d, developments: rows as unknown as Development[] }
       }
     })
     const offs = COLS.map(col => storage.watch(base + col, (rows, f) => { put(col, rows); mark(col, f) }, fail))
@@ -268,7 +285,10 @@ export function BookProvider({ children, backend = null }: { children: ReactNode
     const [saveHolding, deleteHolding] = crud<Holding>('holdings', 'holdings')
     const [saveRule, deleteRule] = crud<Rule>('rules', 'rules')
     const [saveMerchant, deleteMerchant] = crud<MerchantRule>('merchants', 'merchants')
+    const [saveListing, deleteListing] = crud<Listing>('listings', 'listings')
+    const [saveDevelopment, deleteDevelopment] = crud<Development>('developments', 'developments')
     return {
+      saveListing, deleteListing, saveDevelopment, deleteDevelopment,
       saveAccount: async (a: Account) => {
         const next = { ...a, updated: isoDate() }
         await saveAcc(next)

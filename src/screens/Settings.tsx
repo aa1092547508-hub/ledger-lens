@@ -91,7 +91,7 @@ export default function Settings() {
       </Card>
 
       <Card title="关于">
-        <p className="text-sm text-ink-2">LedgerLens v0.3 · 开源（MIT）· React + Tailwind。{session.mode === 'demo' ? '当前是演示模式，数据不会保存。' : ''}</p>
+        <p className="text-sm text-ink-2">LedgerLens v0.4 · 开源（MIT）· React + Tailwind。{session.mode === 'demo' ? '当前是演示模式，数据不会保存。' : ''}</p>
         {backend && <p className="mt-2 text-sm">已登录：{backend.account.email}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
         <a href={REPO_URL} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-11 items-center gap-2 rounded-[10px] border border-hair px-4 text-[15px] font-medium hover:bg-panel-2"><Code2 size={18} />GitHub</a>

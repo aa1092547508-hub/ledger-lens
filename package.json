@@ -1,6 +1,6 @@
 {
   "name": "ledger-lens",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "description": "AI-assisted personal finance tracker: net worth, budgets, savings goals, investments. Snap a receipt or bank screenshot and it books the transactions.",
   "license": "MIT",
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "leaflet": "1.9",
     "lucide-react": "^1.86.0",
     "motion": "^12.43.0",
     "next": "^16.4.6",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
