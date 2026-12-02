@@ -41,4 +41,4 @@ npm run build      # → dist/index.html, one self-contained file
 
 ## License
 
-MIT
+MIT — https://github.com/aa1092547508-hub/ledger-lens

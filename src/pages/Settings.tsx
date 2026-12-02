@@ -6,7 +6,7 @@ import { useBook } from '../data/BookProvider'
 import { Button, Card, cx, Empty } from '../ui/kit'
 import { useNav } from '../ui/nav'
 
-export const REPO_URL = 'https://github.com/'
+export const REPO_URL = 'https://github.com/aa1092547508-hub/ledger-lens'
 
 export default function Settings() {
   const { data, session, setBook, addTx, notify, deleteMerchant } = useBook()
