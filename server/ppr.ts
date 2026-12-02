@@ -42,7 +42,7 @@ export async function geocodeAreas(budgetMs = 20_000): Promise<number> {
     `select area, min(county) as county from ppr
       where sale_date > now() - interval '24 months'
         and lower(area || ', ' || county || ', ireland') not in (select q from geocache)
-      group by area order by count(*) desc limit 60`)
+      group by area order by count(*) desc limit 250`)
   let n = 0
   for (const a of areas) {
     if (Date.now() - start > budgetMs) break
@@ -61,4 +61,14 @@ export async function setMeta(key: string, value: string) {
 export async function getMeta(key: string): Promise<{ value: string; at: string } | null> {
   const [m] = await q<{ value: string; at: string }>('select value, at from meta where key = $1', [key])
   return m || null
+}
+
+/** Busy areas (≥3 sales in 24 months) that still have no coordinates. */
+export async function pendingAreas(): Promise<number> {
+  const [r] = await q<{ n: number }>(
+    `select count(*)::int as n from (
+       select area, min(county) as county from ppr where sale_date > now() - interval '24 months'
+        group by area having count(*) >= 3) a
+      where lower(a.area || ', ' || a.county || ', ireland') not in (select q from geocache)`)
+  return r?.n || 0
 }

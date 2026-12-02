@@ -34,7 +34,8 @@ export interface Backend {
 export interface AreaStat { area: string; county: string; n: number; median: number; new_n: number; new_median: number | null; lat: number; lng: number }
 export interface SoldSale { date: string; address: string; price: number; new_build: boolean; eircode: string }
 export interface HomeApi {
-  areas(months: number): Promise<{ areas: AreaStat[]; total: number; latest: string | null; sync: { value: string; at: string } | null }>
+  areas(months: number): Promise<{ areas: AreaStat[]; total: number; latest: string | null; sync: { value: string; at: string } | null; pending: number }>
+  locateMore(): Promise<{ geocoded: number }>
   sales(area: string, months: number): Promise<SoldSale[]>
   geocode(q: string): Promise<{ lat: number; lng: number }>
   sync(): Promise<{ added?: number; geocoded?: number; report?: string[]; skipped?: boolean }>

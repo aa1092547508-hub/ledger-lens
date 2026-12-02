@@ -1,6 +1,6 @@
 import { q } from '@/server/db'
 import { authed, json } from '@/server/http'
-import { getMeta } from '@/server/ppr'
+import { getMeta, pendingAreas } from '@/server/ppr'
 
 /** Median sold price per area for the last N months, with coordinates. */
 export const GET = authed(async (_user, req: Request) => {
@@ -18,5 +18,5 @@ export const GET = authed(async (_user, req: Request) => {
      having count(*) >= 3
       order by n desc limit 600`, [months])
   const [tot] = await q<{ n: number; latest: string | null }>('select count(*)::int as n, max(sale_date)::text as latest from ppr')
-  return json({ areas, total: tot.n, latest: tot.latest, sync: await getMeta('ppr_sync') })
+  return json({ areas, total: tot.n, latest: tot.latest, sync: await getMeta('ppr_sync'), pending: await pendingAreas() })
 })

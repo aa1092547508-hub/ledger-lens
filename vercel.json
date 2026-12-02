@@ -7,6 +7,10 @@
     {
       "path": "/api/ppr/sync",
       "schedule": "17 5 * * 1"
+    },
+    {
+      "path": "/api/ppr/geocode",
+      "schedule": "43 4 * * *"
     }
   ]
 }

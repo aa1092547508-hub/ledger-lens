@@ -53,6 +53,7 @@ export default function WebApp() {
         sales: async (area, months) => (await api<{ sales: import('../data/BookProvider').SoldSale[] }>(`/api/ppr/sales?area=${encodeURIComponent(area)}&months=${months}`)).sales,
         geocode: q => api('/api/geocode', { body: { q } }),
         sync: () => api('/api/ppr/sync', { method: 'POST' }),
+        locateMore: () => api('/api/ppr/geocode', { method: 'POST' }),
         async upload(file) {
           const r = await fetch('/api/ppr/upload', { method: 'POST', body: await file.arrayBuffer(), credentials: 'same-origin' })
           const d = await r.json().catch(() => ({}))

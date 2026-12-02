@@ -17,7 +17,8 @@ export default function Home() {
   const web = session.mode === 'http' && !!backend
   const [months, setMonths] = useState<'12' | '24'>('12')
   const [areas, setAreas] = useState<AreaStat[]>([])
-  const [meta, setMeta] = useState<{ total: number; latest: string | null; sync: { value: string; at: string } | null } | null>(null)
+  const [meta, setMeta] = useState<{ total: number; latest: string | null; sync: { value: string; at: string } | null; pending: number } | null>(null)
+  const [locating, setLocating] = useState(false)
   const [layers, setLayers] = useState<Layers>({ listings: true, sold: true, devs: true })
   const [filter, setFilter] = useState<ListingStatus | 'active'>('active')
   const [busy, setBusy] = useState(false)
@@ -25,12 +26,27 @@ export default function Home() {
   const [focus, setFocus] = useState<{ lat: number; lng: number } | null>(null)
   const file = useRef<HTMLInputElement>(null)
 
-  const load = useCallback(async () => {
-    if (!backend) return
-    try { const r = await backend.home.areas(Number(months)); setAreas(r.areas); setMeta({ total: r.total, latest: r.latest, sync: r.sync }) }
-    catch (e) { notify((e as Error).message) }
+  const load = useCallback(async (): Promise<number> => {
+    if (!backend) return 0
+    try { const r = await backend.home.areas(Number(months)); setAreas(r.areas); setMeta({ total: r.total, latest: r.latest, sync: r.sync, pending: r.pending }); return r.pending }
+    catch (e) { notify((e as Error).message); return 0 }
   }, [backend, months, notify])
-  useEffect(() => { if (web) void load() }, [web, load])
+  useEffect(() => {
+    if (!web || !backend) return
+    let stop = false
+    ;(async () => {
+      let pending = (await load()) ?? 0
+      // Locate remaining areas in the background while the map is open (server keeps to 1 request/s).
+      for (let i = 0; i < 6 && pending > 0 && !stop; i++) {
+        setLocating(true)
+        try { await backend.home.locateMore() } catch { break }
+        if (stop) break
+        pending = (await load()) ?? 0
+      }
+      setLocating(false)
+    })()
+    return () => { stop = true }
+  }, [web, backend, load])
 
   const medianOf = useMemo(() => {
     const m = new Map(areas.map(a => [a.area.toLowerCase(), a.median]))
@@ -82,7 +98,7 @@ export default function Home() {
               <span className="flex items-center gap-1"><i className="inline-block h-3 w-6 rounded-full border-2 border-ink" />新盘</span>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
-              <span className="text-ink-2">{meta?.total ? `成交价登记册：${meta.total.toLocaleString()} 条，最新成交 ${meta.latest}${meta.sync ? ` · 上次同步 ${meta.sync.at.slice(0, 10)}` : ''}` : '还没有成交价数据。'}{' '}每周一自动更新。</span>
+              <span className="text-ink-2">{meta?.total ? `成交价登记册：${meta.total.toLocaleString()} 条，最新成交 ${meta.latest}${meta.sync ? ` · 上次同步 ${meta.sync.at.slice(0, 10)}` : ''}` : '还没有成交价数据。'}{' '}每周一自动更新。{locating && meta?.pending ? ` 正在为 ${meta.pending} 个区域定位…` : ''}</span>
               <span className="flex gap-2">
                 <Button size="sm" variant="soft" disabled={busy} onClick={() => void sync()}><RefreshCw size={15} className={busy ? 'animate-spin' : ''} />立即同步</Button>
                 <input ref={file} type="file" accept=".csv,text/csv" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = '' }} />
