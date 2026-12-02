@@ -12,7 +12,7 @@ import { useNav } from '../ui/nav'
 const rise = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } }
 
 export default function Overview() {
-  const { data } = useBook()
+  const { data, session } = useBook()
   const nav = useNav()
   const m = isoMonth()
   const nw = netWorth(data.accounts)
@@ -124,10 +124,10 @@ export default function Overview() {
         }) : <div className="flex items-center justify-between gap-3"><Empty>给主要支出设个月预算，超了会变红。</Empty><Button size="sm" variant="soft" onClick={() => nav.open({ kind: 'budget' })}>设置预算</Button></div>}
       </Card>
 
-      <Card title={report ? `Claude 月报 · ${monthLabel(report.month || report.id)}` : 'Claude 月报'} className="md:col-span-12">
+      {(report || session.mode !== 'http') && <Card title={report ? `Claude 月报 · ${monthLabel(report.month || report.id)}` : 'Claude 月报'} className="md:col-span-12">
         {report ? <p className="max-w-[70ch] whitespace-pre-wrap text-[15px] leading-relaxed">{String(report.body || '')}</p>
           : <Empty>每月 1 号，Claude 会读取这里的数据，帮你归类、写复盘月报，显示在这里。</Empty>}
-      </Card>
+      </Card>}
     </div>
   )
 }
