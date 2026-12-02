@@ -5,11 +5,11 @@ import { isoMonth } from './core/format'
 import { useBook } from './data/BookProvider'
 import AddSheet from './features/AddSheet'
 import { EditSheets } from './features/Forms'
-import Assets from './pages/Assets'
-import Goals from './pages/Goals'
-import Ledger from './pages/Ledger'
-import Overview from './pages/Overview'
-import Settings from './pages/Settings'
+import Assets from './screens/Assets'
+import Goals from './screens/Goals'
+import Ledger from './screens/Ledger'
+import Overview from './screens/Overview'
+import Settings from './screens/Settings'
 import { cx } from './ui/kit'
 import { NavCtx, ROUTES, type Editing, type Nav, type Route } from './ui/nav'
 
@@ -48,6 +48,9 @@ export default function App() {
   const Page = PAGES[route]
   const close = useCallback(() => setEditing(null), [])
 
+  const current = session.books.find(b => b.id === session.book)
+  const bookName = current?.name || ''
+  const shared = !!current?.shared
   const status = session.mode === 'connecting' ? '正在连接…'
     : session.mode === 'demo' ? '演示数据 · 不会保存'
     : session.mode === 'signedout' ? '登录 Claude 后才能保存'
@@ -69,14 +72,14 @@ export default function App() {
             </a>
           ))}
           <button type="button" onClick={() => setEditing({ kind: 'add' })} className="mt-4 flex h-11 items-center justify-center gap-2 rounded-[10px] bg-white font-medium text-head transition hover:opacity-90"><Plus size={18} />记一笔</button>
-          <div className="mt-auto px-2 text-xs text-white/50">{session.book === 'shared' ? '共享账本' : '我的账本'}{status ? ` · ${status}` : ''}</div>
+          <div className="mt-auto px-2 text-xs text-white/50">{bookName}{status ? ` · ${status}` : ''}</div>
         </aside>
 
         <div className="min-w-0">
           {/* mobile header */}
           <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-head px-4 text-white md:hidden">
             <span className="font-display text-lg font-semibold">{TABS.find(t => t.id === route)?.label}</span>
-            <span className="flex items-center gap-1.5 truncate text-xs text-white/60">{session.book === 'shared' && <Users size={14} />}{status || (session.book === 'shared' ? '共享账本' : '')}</span>
+            <span className="flex items-center gap-1.5 truncate text-xs text-white/60">{shared && <Users size={14} />}{status || (shared || session.books.length > 2 ? bookName : '')}</span>
           </header>
           <header className="hidden items-baseline justify-between px-8 pt-7 md:flex">
             <h1 className="font-display text-[28px] font-semibold">{TABS.find(t => t.id === route)?.label}</h1>

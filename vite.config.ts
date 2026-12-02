@@ -7,5 +7,6 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 // (or any static host). See docs/ARCHITECTURE.md.
 export default defineConfig({
   plugins: [react(), tailwindcss(), viteSingleFile()],
+  css: { postcss: {} }, // Tailwind runs through the Vite plugin; ignore postcss.config.mjs (used by Next.js)
   build: { target: 'es2022', cssCodeSplit: false, assetsInlineLimit: 100_000_000 },
 })

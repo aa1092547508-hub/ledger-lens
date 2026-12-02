@@ -9,7 +9,7 @@ src/
                ai.ts        photo / screenshot / text → draft transactions via the viewer's own Claude
                demo.ts      sample data for local preview
   ui/          kit (Card, Sheet, Seg, Bar, Ring…), charts (Recharts), nav context
-  pages/       Overview, Ledger, Assets (+ investments), Goals, Settings
+  screens/     Overview, Ledger, Assets (+ investments), Goals, Settings
   features/    AddSheet (AI + manual), Forms (edit sheets)
 ```
 
@@ -50,7 +50,26 @@ Database rules declared on the artifact:
 
 Category `转账` is excluded from income/expense; `未分类` marks rows waiting for review.
 
-## Porting to a self-hosted Next.js app (Sprint 3)
+## Self-hosted web app (v0.3)
+
+```
+app/            Next.js App Router: layout, client-only page, manifest, API routes
+server/         db.ts (Neon, schema auto-created) · auth.ts (scrypt + HMAC cookie) · http.ts
+src/web/        WebApp (login → app) · http.ts (HttpStorage, httpSample, webDictation)
+```
+
+Tables: `users`, `books (owner_id, personal)`, `members (book_id, user_id, role)`,
+`docs (book_id, path, data jsonb)`. `docs` stores exactly the document paths listed above, so the
+client code is identical in both builds; `HttpStorage` refreshes on focus and every 20 s.
+
+| Env var | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | Neon connection string (set by the Vercel ↔ Neon integration) |
+| `AUTH_SECRET` | recommended | signs session cookies (falls back to a hash of DATABASE_URL) |
+| `ANTHROPIC_API_KEY` | for AI | receipt / screenshot / text extraction |
+| `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_QUICK` | no | override models |
+
+## Original porting notes
 
 Everything in `core/` and `ui/` is framework-agnostic. To self-host:
 1. Implement `Storage` against your backend (e.g. Postgres via an API route, or Supabase realtime).

@@ -5,7 +5,7 @@ import type { ClaudeDb } from './runtime'
 
 export interface Row { id: string; [k: string]: unknown }
 export interface Storage {
-  readonly kind: 'claude' | 'memory'
+  readonly kind: 'claude' | 'memory' | 'http'
   /** Subscribe to a collection; `fresh` is true once the server has answered. */
   watch(collection: string, next: (rows: Row[], fresh: boolean) => void, fail: (code: string) => void): () => void
   watchDoc(path: string, next: (row: Row | null, fresh: boolean) => void, fail: (code: string) => void): () => void

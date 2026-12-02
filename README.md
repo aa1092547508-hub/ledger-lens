@@ -18,19 +18,36 @@ the transactions for you; see where your money goes, track net worth, budgets, s
 
 ## Stack
 
-React 19 · TypeScript · Tailwind CSS v4 · Motion · Recharts · Vite (single-file build) · Vitest.
+React 19 · TypeScript · Tailwind CSS v4 · Motion · Recharts · Next.js 16 · Neon Postgres · Vite (artifact build) · Vitest.
 
 Runs as a [Claude artifact](https://claude.ai) using the artifact runtime's database, user, sample (AI) and dictation
 capabilities. The storage and AI layers are adapters, so the same UI can run on your own backend — see
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Deploy your own (Vercel + Neon)
+
+1. Fork this repo and import it in [Vercel](https://vercel.com/new) (framework: Next.js, no settings needed).
+2. In the Vercel project: **Storage → Create Database → Neon**, connect it to the project. This sets `DATABASE_URL`.
+3. Optional, for AI quick-add: add `ANTHROPIC_API_KEY` (from console.anthropic.com) under **Settings → Environment Variables**.
+4. Recommended: add `AUTH_SECRET` (any long random string) to sign session cookies.
+5. Redeploy. Tables are created automatically on first request. Open the site, register, and on your phone use *Add to Home Screen*.
+
+Two builds share the same UI:
+
+| Build | Command | Backend |
+|---|---|---|
+| Web app (Next.js) | `npm run build` | Postgres (Neon) via API routes, email + password login, books shared by invite |
+| Claude artifact | `npm run build:artifact` | Claude artifact runtime (db, user, sample, dictation) → single `dist/index.html` |
+
 ## Develop
 
 ```bash
 npm install
-npm run dev        # local preview with sample data (no Claude runtime → demo mode)
-npm test           # unit tests for the core logic
-npm run build      # → dist/index.html, one self-contained file
+npm run dev            # Next.js dev server (needs DATABASE_URL in .env.local)
+npm run dev:artifact   # artifact build preview with sample data (demo mode)
+npm test               # unit tests for the core logic
+npm run build          # Next.js production build
+npm run build:artifact # → dist/index.html, one self-contained file
 ```
 
 ## Project docs

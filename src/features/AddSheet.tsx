@@ -32,7 +32,7 @@ export default function AddSheet({ open, onClose, initial = 'ai' }: { open: bool
     <Sheet open={open} onClose={onClose} title="记一笔" wide>
       {aiOk && <div className="mb-4"><Seg<'ai' | 'manual'> label="记账方式" value={mode} onChange={setMode} options={[['ai', '智能识别'], ['manual', '手动']]} /></div>}
       {mode === 'ai' && aiOk ? <AiAdd onDone={onClose} /> : <ManualAdd onDone={onClose} />}
-      {!aiOk && <p className="mt-3 text-xs text-ink-2">在 Claude 里打开这个页面，可以拍小票、截图或说一句话自动记账。</p>}
+      {!aiOk && <p className="mt-3 text-xs text-ink-2">{session.mode === 'http' ? 'AI 识别还没启用：在 Vercel 里设置 ANTHROPIC_API_KEY 后，就能拍小票、截图或说一句话自动记账。' : '在 Claude 里打开这个页面，可以拍小票、截图或说一句话自动记账。'}</p>}
     </Sheet>
   )
 }
@@ -128,7 +128,7 @@ function AiAdd({ onDone }: { onDone(): void }) {
 
   const addFiles = (list: FileList | null) => {
     if (!list) return
-    const imgs = [...list].filter(f => f.type.startsWith('image/')).slice(0, 6 - files.length)
+    const imgs = [...list].filter(f => f.type.startsWith('image/')).slice(0, 4 - files.length)
     setFiles(fs => [...fs, ...imgs.map(f => ({ f, url: URL.createObjectURL(f) }))])
   }
 

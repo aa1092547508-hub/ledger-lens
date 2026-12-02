@@ -7,14 +7,37 @@ import { demoSeed } from './demo'
 import { capability, hasRuntime, type ClaudeDb, type ClaudeUser, type Dictation, type Sample } from './runtime'
 import { ClaudeStorage, MemoryStorage, type Row, type Storage } from './storage'
 
-export type BookId = 'mine' | 'shared'
-export type Mode = 'connecting' | 'claude' | 'demo' | 'signedout'
+export type BookId = string
+export type Mode = 'connecting' | 'claude' | 'demo' | 'signedout' | 'http'
+
+export interface BookInfo { id: string; name: string; shared: boolean; owner?: boolean; members?: number }
+
+export interface Member { id: string; email: string; role: string }
+
+/** A non-Claude backend (the self-hosted Next.js + Postgres build). */
+export interface Backend {
+  books: BookInfo[]
+  storageFor(book: string): Storage | null
+  ai: Sample | null
+  aiImages: boolean
+  dictation: Dictation | null
+  account: { email: string }
+  logout(): Promise<void>
+  createBook(name: string): Promise<string>
+  members(book: string): Promise<Member[]>
+  invite(book: string, email: string): Promise<void>
+  removeMember(book: string, userId: string): Promise<void>
+  importJson(book: string, data: unknown): Promise<number>
+}
+
+const CLAUDE_BOOKS: BookInfo[] = [{ id: 'mine', name: '我的账本', shared: false }, { id: 'shared', name: '共享账本', shared: true }]
 
 export interface Session {
   mode: Mode
   isOwner: boolean
   uid: string | null
   book: BookId
+  books: BookInfo[]
   fresh: boolean
   stale: boolean
   error: string | null
@@ -28,6 +51,7 @@ type Toast = { id: number; text: string; undo?: () => void }
 interface Ctx {
   data: BookData
   session: Session
+  backend: Backend | null
   setBook(b: BookId): void
   toast: Toast | null
   notify(text: string, undo?: () => void): void
@@ -60,7 +84,7 @@ const COLS = ['months', 'accounts', 'snapshots', 'goals', 'holdings', 'reports',
 type Col = (typeof COLS)[number]
 
 function readBookPref(): BookId {
-  try { return localStorage.getItem('ll.book') === 'shared' ? 'shared' : 'mine' } catch { return 'mine' }
+  try { return localStorage.getItem('ll.book') || 'mine' } catch { return 'mine' }
 }
 
 /** Where a book lives in the document store. Owner's own book stays at the root (v0.1 layout). */
@@ -72,9 +96,9 @@ function basePath(book: BookId, isOwner: boolean, uid: string | null): string | 
 
 const asTx = (r: Row): Tx[] => (Array.isArray(r.tx) ? (r.tx as Tx[]) : [])
 
-export function BookProvider({ children }: { children: ReactNode }) {
-  const [storage, setStorage] = useState<Storage | null>(null)
-  const [session, setSession] = useState<Session>({ mode: 'connecting', isOwner: false, uid: null, book: readBookPref(), fresh: false, stale: false, error: null, ai: null, aiImages: false, dictation: null })
+export function BookProvider({ children, backend = null }: { children: ReactNode; backend?: Backend | null }) {
+  const [claudeStorage, setStorage] = useState<Storage | null>(null)
+  const [session, setSession] = useState<Session>({ mode: 'connecting', isOwner: false, uid: null, book: readBookPref(), books: CLAUDE_BOOKS, fresh: false, stale: false, error: null, ai: null, aiImages: false, dictation: null })
   const [data, setData] = useState<BookData>(emptyBook)
   const dataRef = useRef(data)
   dataRef.current = data
@@ -89,6 +113,16 @@ export function BookProvider({ children }: { children: ReactNode }) {
 
   /* ---- connect ---- */
   useEffect(() => {
+    if (!backend) return
+    setSession(s => ({
+      ...s, mode: 'http', isOwner: true, books: backend.books,
+      book: backend.books.some(b => b.id === s.book) ? s.book : backend.books[0]?.id || '',
+      ai: backend.ai, aiImages: backend.aiImages, dictation: backend.dictation,
+    }))
+  }, [backend])
+
+  useEffect(() => {
+    if (backend) return
     let dead = false
     ;(async () => {
       const [db, user, ai, dictation] = await Promise.all([capability<ClaudeDb>('db'), capability<ClaudeUser>('user'), capability<Sample>('sample'), capability<Dictation>('dictation')])
@@ -100,16 +134,23 @@ export function BookProvider({ children }: { children: ReactNode }) {
       if (dead) return
       if (db) {
         setStorage(new ClaudeStorage(db))
-        setSession(s => ({ ...s, mode: 'claude', isOwner, uid, ai, aiImages, dictation }))
+        setSession(s => ({ ...s, mode: 'claude', isOwner, uid, ai, aiImages, dictation, book: s.book === 'shared' ? 'shared' : 'mine' }))
       } else {
         setStorage(new MemoryStorage(inClaude ? {} : demoSeed()))
-        setSession(s => ({ ...s, mode: inClaude ? 'signedout' : 'demo', isOwner: !inClaude, uid, ai, aiImages, dictation }))
+        setSession(s => ({ ...s, mode: inClaude ? 'signedout' : 'demo', isOwner: !inClaude, uid, ai, aiImages, dictation, book: s.book === 'shared' ? 'shared' : 'mine' }))
       }
     })()
     return () => { dead = true }
-  }, [])
+  }, [backend])
 
-  const base = storage ? basePath(session.book, session.isOwner, session.uid) : null
+  const active = useMemo(() => {
+    if (backend) { const st = session.mode === 'http' ? backend.storageFor(session.book) : null; return st ? { storage: st, base: '' } : null }
+    if (!claudeStorage || session.mode === 'connecting') return null
+    const b = basePath(session.book, session.isOwner, session.uid)
+    return b === null ? null : { storage: claudeStorage, base: b }
+  }, [backend, claudeStorage, session.mode, session.book, session.isOwner, session.uid])
+  const storage = active?.storage ?? null
+  const base = active ? active.base : null
 
   /* ---- subscribe to the active book ---- */
   useEffect(() => {
@@ -153,9 +194,10 @@ export function BookProvider({ children }: { children: ReactNode }) {
       else await storage.remove(base + path)
     } catch (e) {
       const code = (e as { code?: string })?.code || '未知错误'
+      if (backend) { notify('保存失败：' + ((e as Error)?.message || code)); return }
       notify(code === 'invalid_argument' ? '没有写入权限（请让分享者把你设为"可参与"）' : code === 'quota_exceeded' ? '存储已满，请删除一些旧数据' : '保存失败：' + code)
     }
-  }, [storage, base, notify])
+  }, [storage, base, notify, backend])
 
   const writeMonth = useCallback((m: string, tx: Tx[]) => {
     setData(d => ({ ...d, months: { ...d.months, [m]: tx } }))
@@ -254,6 +296,6 @@ export function BookProvider({ children }: { children: ReactNode }) {
     setSession(s => ({ ...s, book }))
   }, [])
 
-  const value: Ctx = { data, session, setBook, toast, notify, addTx, updateTx, bulkUpdate, deleteTx, ...actions }
+  const value: Ctx = { data, session, backend, setBook, toast, notify, addTx, updateTx, bulkUpdate, deleteTx, ...actions }
   return <BookCtx.Provider value={value}>{children}</BookCtx.Provider>
 }

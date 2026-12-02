@@ -1,25 +1,32 @@
 {
   "name": "ledger-lens",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": false,
   "description": "AI-assisted personal finance tracker: net worth, budgets, savings goals, investments. Snap a receipt or bank screenshot and it books the transactions.",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "typecheck": "tsc -b",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "dev:artifact": "vite",
+    "build:artifact": "vite build",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "lucide-react": "^1.86.0",
     "motion": "^12.43.0",
+    "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
